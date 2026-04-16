@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexora | Payroll Engine</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .data-table th { font-size: 0.65rem; }
+        .offset-input {
+            width: 50px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(251, 191, 36, 0.1);
+            border-radius: 4px;
+            color: #fff;
+            padding: 4px;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+        .report-table {
+            width: 100%;
+            margin-top: 2rem;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .report-table th { background: rgba(255,255,255,0.05); padding: 0.75rem; text-align: left; border-bottom: 2px solid var(--ghost-border); }
+        .report-table td { padding: 0.75rem; border-bottom: 1px solid var(--ghost-border); }
+        .status-pill { padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+        .status-success { background: rgba(34, 197, 94, 0.1); color: #4ade80; }
+        .status-error { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+    </style>
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar -->
+        <aside>
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fas fa-n" style="color: #000; font-size: 1.1rem;"></i>
+                </div>
+                <span class="brand-name">Nexora</span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="/" class="nav-item active">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    Generator
+                </a>
+            </nav>
+            
+            <div style="margin-top: auto; padding-top: 2rem; border-top: 1px solid var(--ghost-border);">
+                <div style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-dim); font-size: 0.8rem;">
+                    <i class="fas fa-circle-check" style="color: var(--primary);"></i>
+                    System Online
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main>
+            <header class="page-header">
+                <p class="brand-name" style="font-size: 0.7rem; color: var(--primary); text-transform: uppercase; letter-spacing: 0.2em; margin-bottom: 0.5rem; display: block;">Nexora Payroll Core</p>
+                <h1>Payroll Generator</h1>
+                <p>Deploy high-fidelity compensation documents with mathematical exactness.</p>
+            </header>
+
+            <!-- Step 1 & 2: Uploads -->
+            <div id="step1" class="bento-grid hidden">
+                <div class="card glass elevated" style="grid-column: span 5;">
+                    <span class="step-tag">Step 01</span>
+                    <h3 style="margin-bottom: 1.5rem;">PDF Template</h3>
+                    <div class="upload-zone" onclick="document.getElementById('templateFile').click()">
+                        <i class="fas fa-file-pdf"></i>
+                        <p id="templateName" style="font-weight: 700; font-size: 0.9rem;">Upload Master Template</p>
+                        <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;">PDF with {slugs}</p>
+                        <input type="file" id="templateFile" name="template" accept=".pdf" class="hidden" required onchange="updateFileName('templateFile', 'templateName')">
+                    </div>
+                </div>
+
+                <div class="card glass elevated" style="grid-column: span 7;">
+                    <span class="step-tag">Step 02</span>
+                    <h3 style="margin-bottom: 1.5rem;">Personnel Assets</h3>
+                    <div class="upload-zone" onclick="document.getElementById('dataFile').click()">
+                        <i class="fas fa-database"></i>
+                        <p id="dataName" style="font-weight: 700; font-size: 0.9rem;">Import Source Data</p>
+                        <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;">Excel (XLSX, XLS)</p>
+                        <input type="file" id="dataFile" name="data" accept=".xlsx,.xls,.csv" class="hidden" required onchange="updateFileName('dataFile', 'dataName')">
+                    </div>
+                </div>
+
+                <div style="grid-column: span 12; display: flex; justify-content: center; margin-top: 1rem;">
+                    <button id="uploadBtn" class="btn btn-primary" style="width: 300px; height: 3.5rem;">
+                        <span class="loader hidden"></span>
+                        <span class="btn-text">Initialize Analysis</span>
+                        <i class="fas fa-bolt"></i>
+                    </button>
+                </div>
+                
+                <div id="uploadError" class="alert alert-error hidden" style="grid-column: span 12; margin-top: 1rem; color: #ffb4ab; text-align: center;"></div>
+            </div>
+
+            <!-- Step 3: Mapping -->
+            <div id="step2" class="card glass hidden">
+                <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+                    <div style="display: flex; align-items: center; gap: 1.5rem;">
+                        <button type="button" class="btn btn-secondary" onclick="navigateBack()" style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                        <div>
+                            <span class="step-tag">Step 03</span>
+                            <h3>Field Calibration</h3>
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <p style="font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase;">Engine Status</p>
+                        <p style="font-size: 1rem; font-weight: 800; color: var(--primary);">Synchronized</p>
+                    </div>
+                </header>
+
+                <form id="mappingForm">
+                    <input type="hidden" name="session_id" id="session_id_field">
+                    <div style="background: rgba(0,0,0,0.1); border-radius: 10px; overflow-x: auto; margin-bottom: 2rem;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50%;">Payslip Field</th>
+                                    <th>Data Column / Excel Header</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mappingBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 2rem; margin-bottom: 3rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.75rem;">File Naming Column</label>
+                            <select id="filenameColumn" name="filename_column"></select>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 1.5rem;">
+                        <button type="button" class="btn btn-secondary" id="previewBtn" style="flex: 1;">
+                            <i class="fas fa-eye"></i> Visual Audit
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="generateBtn" style="flex: 2;">
+                            <span class="loader hidden"></span>
+                            <span class="btn-text">Execute Deployment Sequence</span>
+                            <i class="fas fa-rocket"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Step 4: Final Review & Discharge -->
+            <div id="step4" class="card glass hidden">
+                <header style="text-align: center; margin-bottom: 2.5rem;">
+                    <div style="width: 50px; height: 50px; background: rgba(251, 191, 36, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; border: 1px solid rgba(251, 191, 36, 0.2);">
+                        <i class="fas fa-microscope" style="color: var(--primary);"></i>
+                    </div>
+                    <h2 style="font-size: 1.8rem; letter-spacing: -0.02em;">Audit & Download</h2>
+                    <p style="color: var(--text-dim); font-size: 0.9rem;">Verify document fidelity across the generated batch.</p>
+                </header>
+
+                <div style="background: rgba(0,0,0,0.1); border-radius: 10px; max-height: 400px; overflow-y: auto; margin-bottom: 2rem;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Personnel Document</th>
+                                <th style="width: 120px; text-align: center;">Audit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="action-bar" style="justify-content: center; gap: 1.5rem;">
+                    <button class="btn btn-secondary" onclick="location.reload()" style="padding: 0.8rem 1.5rem;">
+                        <i class="fas fa-undo"></i> New Sequence
+                    </button>
+                    <button class="btn btn-primary" onclick="downloadBatch()" style="padding: 0.8rem 2.5rem; font-size: 1rem; box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);">
+                        <i class="fas fa-file-export"></i> Download Bundle (.zip)
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button onclick="document.getElementById('previewModal').classList.add('hidden')" style="position: absolute; right: 1.5rem; top: 1.5rem; background: none; border: none; color: white; font-size: 2rem; cursor: pointer; opacity: 0.5; transition: 0.2s;">&times;</button>
+            <iframe id="previewFrame"></iframe>
+        </div>
+    </div>
+
+    <!-- Utility Modal (Alert/Confirm) -->
+    <div id="utilityModal" class="modal-overlay hidden" style="z-index: 2000;">
+        <div class="card glass" style="max-width: 500px; width: 90%; padding: 2.5rem; border-color: var(--primary);">
+            <h3 id="modalTitle" style="margin-bottom: 1rem; color: var(--primary);">Notice</h3>
+            <p id="modalMessage" style="margin-bottom: 2rem; color: var(--text-dim); line-height: 1.6;"></p>
+            <div id="modalButtons" style="display: flex; justify-content: flex-end; gap: 1rem;">
+                <!-- Buttons injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let templateFile = null;
+        let dataFile = null;
+        let totalRows = 0;
+
+        // Custom Modal Logic
+        function showModal({ title, message, type = 'alert', confirmText = 'OK', cancelText = 'Cancel' }) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('utilityModal');
+                document.getElementById('modalTitle').innerText = title;
+                document.getElementById('modalMessage').innerHTML = message.replace(/\n/g, '<br>');
+                const btnContainer = document.getElementById('modalButtons');
+                btnContainer.innerHTML = '';
+
+                if (type === 'confirm') {
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.className = 'btn btn-secondary';
+                    cancelBtn.innerText = cancelText;
+                    cancelBtn.onclick = () => { modal.classList.add('hidden'); resolve(false); };
+                    btnContainer.appendChild(cancelBtn);
+                }
+
+                const confirmBtn = document.createElement('button');
+                confirmBtn.className = 'btn btn-primary';
+                confirmBtn.innerText = confirmText;
+                confirmBtn.onclick = () => { modal.classList.add('hidden'); resolve(true); };
+                btnContainer.appendChild(confirmBtn);
+
+                modal.classList.remove('hidden');
+            });
+        }
+
+        function updateFileName(inputId, spanId) {
+            const input = document.getElementById(inputId);
+            const span = document.getElementById(spanId);
+            if (input.files.length > 0) {
+                const file = input.files[0];
+                if (inputId === 'templateFile') templateFile = file;
+                if (inputId === 'dataFile') dataFile = file;
+                
+                span.innerText = file.name;
+                span.style.color = 'var(--text)';
+            }
+        }
+
+        function showStep(stepId, pushState = true) {
+            document.querySelectorAll('main > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(stepId).classList.remove('hidden');
+            window.scrollTo(0,0);
+            if (pushState) history.pushState({ step: stepId }, '', '#' + stepId);
+        }
+
+        function navigateBack() {
+            history.back();
+        }
+
+        window.onpopstate = (e) => {
+            const stepId = (e.state && e.state.step) ? e.state.step : 'step1';
+            document.querySelectorAll('main > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(stepId).classList.remove('hidden');
+        };
+
+        window.addEventListener('load', () => {
+            const hash = window.location.hash.replace('#', '');
+            const startStep = ['step1', 'step2', 'step3', 'step4'].includes(hash) ? hash : 'step1';
+            showStep(startStep, false);
+            history.replaceState({ step: startStep }, '', '#' + startStep);
+        });
+
+        document.getElementById('uploadBtn').onclick = async (e) => {
+            if (!templateFile || !dataFile) {
+                showModal({ title: 'Input Required', message: 'Both the PDF Template and Personnel Data Excel must be initialized before analysis can proceed.' });
+                return;
+            }
+
+            const btn = document.getElementById('uploadBtn');
+            const loader = btn.querySelector('.loader');
+            const btnText = btn.querySelector('.btn-text');
+            const errorDiv = document.getElementById('uploadError');
+            
+            btn.disabled = true;
+            loader.classList.remove('hidden');
+            btnText.innerText = 'Analyzing...';
+            errorDiv.classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('template', templateFile);
+            formData.append('data', dataFile);
+
+            try {
+                const response = await fetch('/process', { method: 'POST', body: formData });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    totalRows = result.row_count;
+                    renderMapping(result);
+                    showStep('step2');
+                } else {
+                    errorDiv.innerText = result.detail || 'Error processing files.';
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorDiv.innerText = 'Connection error.';
+                errorDiv.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                loader.classList.add('hidden');
+                btnText.innerText = 'Initialize Analysis';
+            }
+        };
+
+        function renderMapping(data) {
+            const tbody = document.getElementById('mappingBody');
+            const filenameSelect = document.getElementById('filenameColumn');
+            tbody.innerHTML = '';
+            filenameSelect.innerHTML = '<option value="">Sequential Numbering</option>';
+
+            data.columns.forEach(col => {
+                filenameSelect.add(new Option(col, col));
+            });
+
+            data.placeholders.forEach(p => {
+                const lowerP = p.toLowerCase();
+                if (lowerP.includes('words')) return;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><code>{${p}}</code></td>
+                    <td>
+                        <select name="mapping_${p}" class="mapping-select">
+                            <option value="">-- Ignore Field --</option>
+                        </select>
+                    </td>
+                `;
+                
+                const select = tr.querySelector('select');
+                data.columns.forEach(col => {
+                    const opt = new Option(col, col);
+                    if (p.toLowerCase() === col.toLowerCase() || col.toLowerCase().includes(p.toLowerCase())) {
+                        opt.selected = true;
+                    }
+                    select.add(opt);
+                });
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function getMappingJson() {
+            const mapping = {};
+            document.querySelectorAll('.mapping-select').forEach(s => {
+                const slug = s.name.replace('mapping_', '');
+                if (s.value) mapping[slug] = s.value;
+            });
+            return JSON.stringify(mapping);
+        }
+
+        document.getElementById('previewBtn').onclick = async () => {
+            const btn = document.getElementById('previewBtn');
+            btn.disabled = true;
+
+            const mappingJson = await getMappingJson();
+            const formData = new FormData();
+            formData.append('template', templateFile);
+            formData.append('data', dataFile);
+            formData.append('mapping', mappingJson);
+            formData.append('row_index', 0);
+
+            try {
+                const response = await fetch('/audit_row', { method: 'POST', body: formData });
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    document.getElementById('previewFrame').src = url;
+                    document.getElementById('previewModal').classList.remove('hidden');
+                } else {
+                    const err = await response.json();
+                    showModal({ title: 'Preview Failed', message: err.detail });
+                }
+            } catch (err) {
+                showModal({ title: 'Connection Failure', message: err.message });
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        document.getElementById('mappingForm').onsubmit = async (e) => {
+            e.preventDefault();
+            await renderResults();
+            showStep('step4');
+        };
+
+        async function renderResults() {
+            const tbody = document.getElementById('resultBody');
+            tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;"><i class="fas fa-spinner fa-spin"></i> Preparing Audit List...</td></tr>';
+            
+            const formData = new FormData();
+            formData.append('data', dataFile);
+            formData.append('filename_column', document.getElementById('filenameColumn').value);
+
+            let names = [];
+            try {
+                const response = await fetch('/get_names', { method: 'POST', body: formData });
+                const result = await response.json();
+                names = result.names || [];
+            } catch (err) {
+                console.error("Error fetching names:", err);
+            }
+
+            if (names.length === 0) {
+                // Total fallback if backend fails to return names
+                for (let i = 0; i < totalRows; i++) {
+                    names.push(`Record #${i + 1}`);
+                }
+            }
+
+            tbody.innerHTML = '';
+            const auditLimit = Math.min(names.length || totalRows, 50);
+            for (let i = 0; i < auditLimit; i++) {
+                const tr = document.createElement('tr');
+                const displayName = names[i] || `Record #${i + 1}`;
+                tr.innerHTML = `
+                    <td>${displayName}</td>
+                    <td style="text-align: center;">
+                        <button onclick="auditSpecificRow(${i})" class="status-pill status-success" style="border:none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                            <i class="fas fa-eye"></i> Audit
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+            if (names.length > auditLimit) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="2" style="text-align: center; color: var(--text-dim); font-size: 0.75rem;">... and ${names.length - auditLimit} more records ready for final bundle.</td>`;
+                tbody.appendChild(tr);
+            }
+        }
+
+        async function auditSpecificRow(index) {
+            const mappingJson = await getMappingJson();
+            const formData = new FormData();
+            formData.append('template', templateFile);
+            formData.append('data', dataFile);
+            formData.append('mapping', mappingJson);
+            formData.append('row_index', index);
+
+            try {
+                const response = await fetch('/audit_row', { method: 'POST', body: formData });
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    window.open(url, '_blank');
+                }
+            } catch (err) {
+                showModal({ title: 'Audit Error', message: err.message });
+            }
+        }
+
+        async function downloadBatch() {
+            const btn = event.currentTarget;
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Bundling...';
+
+            const mappingJson = await getMappingJson();
+            const formData = new FormData();
+            formData.append('template', templateFile);
+            formData.append('data', dataFile);
+            formData.append('mapping', mappingJson);
+            formData.append('filename_column', document.getElementById('filenameColumn').value);
+
+            try {
+                const response = await fetch('/discharge', { method: 'POST', body: formData });
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Nexora_Full_Discharge.zip`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                } else {
+                    const err = await response.json();
+                    showModal({ title: 'Discharge Failed', message: err.detail });
+                }
+            } catch (err) {
+                showModal({ title: 'Communication Error', message: err.message });
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+    </script>
+</body>
+</html>
